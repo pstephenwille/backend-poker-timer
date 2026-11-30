@@ -19,11 +19,11 @@ pnpm test
 
 ## Stages
 
-| Stage         | Deployed by                                         | On `sst remove`                                  |
-| ------------- | --------------------------------------------------- | ------------------------------------------------ |
-| `prod`        | CI, after `dev` succeeds and a reviewer approves     | resources retained, stage protected from removal |
-| `dev`         | CI, on every push to `master`                       | resources retained                               |
-| `<your-name>` | you, from the CLI                                   | everything deleted                               |
+| Stage         | Deployed by                                      | On `sst remove`                                  |
+| ------------- | ------------------------------------------------ | ------------------------------------------------ |
+| `prod`        | CI, after `dev` succeeds and a reviewer approves | resources retained, stage protected from removal |
+| `dev`         | CI, on every push to `master`                    | resources retained                               |
+| `<your-name>` | you, from the CLI                                | everything deleted                               |
 
 `dev` and `prod` are deployed only through CI. Never run `sst deploy`, `sst secret set`, migrations or a frontend upload against them by hand. The commands below are for your own personal stage. Stage behavior is decided in one place, `infra/stage-settings.ts`.
 
@@ -51,12 +51,12 @@ curl -i <url>/some/page      # the placeholder index.html (SPA fallback)
 
 Each personal stage needs its own Neon branch and four SST secrets. Set each with `pnpm sst secret set <Name> --stage <your-name> < file`, reading the value from stdin so it stays out of shell history.
 
-| SST secret           | Value                                                                  |
-| -------------------- | ---------------------------------------------------------------------- |
-| `DatabaseUrl`        | the **pooled** connection string of the stage's Neon branch            |
-| `GoogleClientId`     | the Google OAuth client ID                                              |
-| `GoogleClientSecret` | the Google OAuth client secret                                         |
-| `SigninCookieKey`    | base64 of 32 random bytes (`openssl rand -base64 32`), never reused    |
+| SST secret           | Value                                                               |
+| -------------------- | ------------------------------------------------------------------- |
+| `DatabaseUrl`        | the **pooled** connection string of the stage's Neon branch         |
+| `GoogleClientId`     | the Google OAuth client ID                                          |
+| `GoogleClientSecret` | the Google OAuth client secret                                      |
+| `SigninCookieKey`    | base64 of 32 random bytes (`openssl rand -base64 32`), never reused |
 
 Migrate the stage's database before deploying code that needs the new schema:
 
@@ -110,25 +110,25 @@ These pieces are created by hand, once, outside `sst.config.ts`. CI depends on e
 
 ### AWS account
 
-| Piece                  | Fact                                                                                                                                                                                                                             |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Region                 | `us-east-1` for everything                                                                                                                                                                                                       |
-| GitHub OIDC provider   | `token.actions.githubusercontent.com`, audience `sts.amazonaws.com`. CI signs in through it, so no AWS keys are stored in GitHub.                                                                                                |
-| Deploy role            | `github-poker-timer`. Trust policy: `infra/aws-account/deploy-role-trust.json`, admitting only this repo's `dev` and `prod` GitHub environments. Inline policy `deploy`: `infra/aws-account/deploy-role-policy.json`. Both files hold an `ACCOUNT_ID` placeholder; reapply them whenever they change. |
-| Deploy role's reach    | IAM roles, Lambda functions and S3 buckets named `poker-timer-*`, SST's `sst-state-*` and `sst-asset-*` buckets, and `/sst/*` SSM parameters. Resource names over 64 characters get truncated by SST and fall outside this scope. |
-| Budget                 | `monthly-cost`: $10 a month, emailing the account owner at 85% and 100% of actual spend and 100% of forecast                                                                                                                     |
-| Admins                 | members of each stage's Cognito user pool `admin` group, added in the Cognito console after the person's first sign-in; it takes effect at their next sign-in                                                                   |
+| Piece                | Fact                                                                                                                                                                                                                                                                                                  |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Region               | `us-east-1` for everything                                                                                                                                                                                                                                                                            |
+| GitHub OIDC provider | `token.actions.githubusercontent.com`, audience `sts.amazonaws.com`. CI signs in through it, so no AWS keys are stored in GitHub.                                                                                                                                                                     |
+| Deploy role          | `github-poker-timer`. Trust policy: `infra/aws-account/deploy-role-trust.json`, admitting only this repo's `dev` and `prod` GitHub environments. Inline policy `deploy`: `infra/aws-account/deploy-role-policy.json`. Both files hold an `ACCOUNT_ID` placeholder; reapply them whenever they change. |
+| Deploy role's reach  | IAM roles, Lambda functions and S3 buckets named `poker-timer-*`, SST's `sst-state-*` and `sst-asset-*` buckets, and `/sst/*` SSM parameters. Resource names over 64 characters get truncated by SST and fall outside this scope.                                                                     |
+| Budget               | `monthly-cost`: $10 a month, emailing the account owner at 85% and 100% of actual spend and 100% of forecast                                                                                                                                                                                          |
+| Admins               | members of each stage's Cognito user pool `admin` group, added in the Cognito console after the person's first sign-in; it takes effect at their next sign-in                                                                                                                                         |
 
 ### GitHub
 
-| Where                                       | Name                   | Value                                                                                       |
-| ------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------- |
-| Repository Actions variable                 | `AWS_DEPLOY_ROLE_ARN`  | `arn:aws:iam::<account-id>:role/github-poker-timer`                                         |
-| `dev` and `prod` environment secrets        | `DATABASE_URL`         | the pooled connection string of the stage's Neon branch                                     |
-|                                             | `GOOGLE_CLIENT_ID`     | the Google OAuth client ID                                                                  |
-|                                             | `GOOGLE_CLIENT_SECRET` | the Google OAuth client secret                                                              |
-|                                             | `SIGNIN_COOKIE_KEY`    | base64 of 32 random bytes, different for each stage                                         |
-| `prod` environment                          | Required reviewers     | whoever approves `prod` deploys                                                             |
+| Where                                | Name                   | Value                                                   |
+| ------------------------------------ | ---------------------- | ------------------------------------------------------- |
+| Repository Actions variable          | `AWS_DEPLOY_ROLE_ARN`  | `arn:aws:iam::<account-id>:role/github-poker-timer`     |
+| `dev` and `prod` environment secrets | `DATABASE_URL`         | the pooled connection string of the stage's Neon branch |
+|                                      | `GOOGLE_CLIENT_ID`     | the Google OAuth client ID                              |
+|                                      | `GOOGLE_CLIENT_SECRET` | the Google OAuth client secret                          |
+|                                      | `SIGNIN_COOKIE_KEY`    | base64 of 32 random bytes, different for each stage     |
+| `prod` environment                   | Required reviewers     | whoever approves `prod` deploys                         |
 
 The deploy workflow passes the secrets to `sst deploy` as `SST_SECRET_DatabaseUrl`, `SST_SECRET_GoogleClientId` and so on, and its first step fails the run, naming any secret that is missing or empty, before anything is migrated or deployed.
 
