@@ -28,7 +28,7 @@ export async function toMe(
     isAdmin,
     username: row.username,
     displayName: resolveDisplayName(row),
-    avatarUrl: await avatarUrls.forRow(row),
+    ...(await avatarUrls.forOwner(row)),
   };
 }
 

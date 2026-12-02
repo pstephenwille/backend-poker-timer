@@ -99,6 +99,10 @@ async function annsAvatarEverywhere() {
   };
 }
 
+async function annsMe() {
+  return Me.parse(await (await send("GET", "/api/me", ann)).json());
+}
+
 async function errorCode(response: Response) {
   return ErrorEnvelope.parse(await response.json()).error.code;
 }
@@ -246,5 +250,66 @@ describe("DELETE /api/me/avatar", () => {
     await send("DELETE", "/api/me/avatar", ann);
 
     expect(await storage.exists(displayKeyFor(bobs.mediaId))).toBe(true);
+  });
+});
+
+describe("avatarStatus on GET /api/me", () => {
+  test("is google before any avatar is uploaded", async () => {
+    expect(await annsMe()).toMatchObject({
+      avatarStatus: "google",
+      avatarUrl: GOOGLE_AVATAR,
+    });
+  });
+
+  test("is processing once an upload is confirmed and until it is processed", async () => {
+    const grant = await uploadedAvatar();
+
+    const confirmed = Me.parse(await (await confirm(grant.mediaId)).json());
+
+    expect(confirmed.avatarStatus).toBe("processing");
+    expect(await annsMe()).toMatchObject({
+      avatarStatus: "processing",
+      avatarUrl: GOOGLE_AVATAR,
+    });
+  });
+
+  test("is uploaded once the upload is processed", async () => {
+    const grant = await uploadedAvatar();
+    await confirm(grant.mediaId);
+    await finishProcessing(grant.mediaId);
+
+    expect(await annsMe()).toMatchObject({
+      avatarStatus: "uploaded",
+      avatarUrl: expect.stringContaining(`display/${grant.mediaId}.webp`),
+    });
+  });
+
+  test("is processing while a replacement is processed, showing the Google avatar", async () => {
+    const first = await uploadedAvatar();
+    await confirm(first.mediaId);
+    await finishProcessing(first.mediaId);
+    const second = await uploadedAvatar();
+    await confirm(second.mediaId);
+
+    expect(await annsMe()).toMatchObject({
+      avatarStatus: "processing",
+      avatarUrl: GOOGLE_AVATAR,
+    });
+  });
+
+  test("is google again once the uploaded avatar is removed", async () => {
+    const grant = await uploadedAvatar();
+    await confirm(grant.mediaId);
+    await finishProcessing(grant.mediaId);
+
+    await send("DELETE", "/api/me/avatar", ann);
+
+    expect((await annsMe()).avatarStatus).toBe("google");
+  });
+
+  test("is google for a member without a Google avatar", async () => {
+    const bobsMe = Me.parse(await (await send("GET", "/api/me", bob)).json());
+
+    expect(bobsMe).toMatchObject({ avatarStatus: "google", avatarUrl: null });
   });
 });
