@@ -162,3 +162,26 @@ describe("POST /api/admin/users/{id}/reactivate", () => {
     expect(await signInWithGoogle()).toBe("/");
   });
 });
+
+describe("the Admin flag", () => {
+  async function setAdminFlag(userId: string, isAdmin: boolean) {
+    await database.update(users).set({ isAdmin }).where(eq(users.id, userId));
+  }
+
+  test("granted in the database, it applies to the Member's next request without signing in again", async () => {
+    const third = await signInTestUser(database, "cal");
+    await setAdminFlag(member.user.id, true);
+
+    const response = await adminAction("deactivate", third.user.id, member);
+
+    expect(response.status).toBe(200);
+  });
+
+  test("removed in the database, it stops applying at the Admin's next request", async () => {
+    await setAdminFlag(admin.user.id, false);
+
+    const response = await adminAction("deactivate", member.user.id);
+
+    expect(response.status).toBe(403);
+  });
+});

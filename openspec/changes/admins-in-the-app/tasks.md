@@ -4,7 +4,7 @@ Frontend Decisions 59–70 (`../frontend-poker-timer/docs/handoff-backend-integr
 
 ## 1. Admin in the database
 
-- [ ] 1.1 Add `users.is_admin` with a migration that seeds the earliest-registered home-group Member as Admin and drops `sessions.is_admin`; read the flag from `users` with each session lookup; make the first Member provisioned into an empty group an Admin; stop reading Cognito groups at sign-in and remove `AdminGroup` and the `adminGroup` link from `sst.config.ts`; verify integration tests that the migration seeds the earliest Member, a first sign-in on an empty stage makes an Admin and a second does not, and a flag set in the database applies to the Member's next request without signing in again
+- [x] 1.1 Add `users.is_admin` with a migration that seeds the earliest-registered home-group Member as Admin and drops `sessions.is_admin`; read the flag from `users` with each session lookup; make the first Member provisioned into an empty group an Admin; stop reading Cognito groups at sign-in and remove `AdminGroup` and the `adminGroup` link from `sst.config.ts`; verify integration tests that the migration seeds the earliest Member, a first sign-in on an empty stage makes an Admin and a second does not, and a flag set in the database applies to the Member's next request without signing in again
 
 ## 2. Granting and removing Admin
 

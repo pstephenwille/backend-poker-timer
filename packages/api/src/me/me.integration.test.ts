@@ -43,7 +43,7 @@ describe("GET /api/me", () => {
     });
   });
 
-  test("reports admin status captured on the session", async () => {
+  test("reports the Admin flag stored on the Member", async () => {
     const { headers } = await signInTestUser(database, "ann", {
       isAdmin: true,
     });

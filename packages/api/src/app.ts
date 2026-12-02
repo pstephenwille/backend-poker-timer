@@ -25,7 +25,6 @@ import { createAvatarUrls } from "./users/avatar-urls.ts";
 export interface AuthSettings {
   identityProvider: IdentityProvider;
   signinCookieKey: string;
-  adminGroup: string;
 }
 
 export interface AppDependencies {
@@ -43,7 +42,7 @@ export function createApp({
   auth,
   storage,
 }: AppDependencies) {
-  const { identityProvider, signinCookieKey, adminGroup } = auth;
+  const { identityProvider, signinCookieKey } = auth;
   const sessionStore = createSessionStore(database, clock);
   const signinCookies = createSigninCookieSealer(signinCookieKey, clock);
   const mediaStore = createMediaStore(database, storage);
@@ -54,7 +53,6 @@ export function createApp({
     identityProvider,
     signinCookies,
     sessionStore,
-    adminGroup,
   });
   const api = new Hono<SessionEnv>()
     .use(noStore)

@@ -16,7 +16,6 @@ export const FIXED_CLAIMS: IdentityClaims = {
   email: "ann@example.com",
   name: "Ann Example",
   picture: "https://lh3.googleusercontent.test/ann.png",
-  groups: [],
 };
 
 interface IssuedCode {

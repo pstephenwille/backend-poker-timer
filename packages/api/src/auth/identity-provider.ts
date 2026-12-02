@@ -16,7 +16,6 @@ export interface IdentityClaims {
   email: string;
   name: string | null;
   picture: string | null;
-  groups: string[];
 }
 
 /** `access_denied` means the user cancelled; every other failure is a rejected response. */
@@ -57,7 +56,6 @@ const IdTokenClaims = z.object({
   email: z.email(),
   name: z.string().optional(),
   picture: z.url().optional(),
-  "cognito:groups": z.array(z.string()).optional(),
 });
 
 export function toIdentityClaims(rawClaims: unknown): IdentityClaims {
@@ -74,6 +72,5 @@ export function toIdentityClaims(rawClaims: unknown): IdentityClaims {
     email: claims.email,
     name: claims.name ?? null,
     picture: claims.picture ?? null,
-    groups: claims["cognito:groups"] ?? [],
   };
 }

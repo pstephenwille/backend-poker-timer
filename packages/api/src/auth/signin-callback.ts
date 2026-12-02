@@ -33,7 +33,6 @@ export interface SigninCallbackDependencies {
   identityProvider: IdentityProvider;
   signinCookies: SigninCookieSealer;
   sessionStore: SessionStore;
-  adminGroup: string;
 }
 
 export function signinFailure(
@@ -63,7 +62,6 @@ export function createSigninCallback({
   identityProvider,
   signinCookies,
   sessionStore,
-  adminGroup,
 }: SigninCallbackDependencies) {
   async function verifyIdentity(
     callbackParams: URLSearchParams,
@@ -103,8 +101,7 @@ export function createSigninCallback({
       return signinFailure("deactivated", `User ${user.id} is deactivated`);
     }
     await sessionStore.removeExpired();
-    const isAdmin = claims.groups.includes(adminGroup);
-    const sessionId = await sessionStore.create(user.id, isAdmin);
+    const sessionId = await sessionStore.create(user.id);
     return { ok: true, sessionId, returnTo };
   };
 }

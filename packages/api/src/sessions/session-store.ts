@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { eq, lt, or } from "drizzle-orm";
 import type { Clock } from "../clock.ts";
 import type { Database } from "../db/database.ts";
-import { sessions } from "../db/schema.ts";
+import { sessions, users } from "../db/schema.ts";
 
 const SESSION_ID_BYTES = 32;
 const HOUR_MS = 60 * 60 * 1000;
@@ -40,13 +40,12 @@ function isExpired(session: SessionTimestamps, now: Date): boolean {
 }
 
 export function createSessionStore(database: Database, clock: Clock) {
-  async function create(userId: string, isAdmin: boolean): Promise<string> {
+  async function create(userId: string): Promise<string> {
     const sessionId = randomBytes(SESSION_ID_BYTES).toString("base64url");
     const now = clock.now();
     await database.insert(sessions).values({
       idHash: hashSessionId(sessionId),
       userId,
-      isAdmin,
       createdAt: now,
       lastSeenAt: now,
     });
@@ -58,8 +57,14 @@ export function createSessionStore(database: Database, clock: Clock) {
   ): Promise<SessionPrincipal | null> {
     const idHash = hashSessionId(sessionId);
     const [session] = await database
-      .select()
+      .select({
+        userId: sessions.userId,
+        createdAt: sessions.createdAt,
+        lastSeenAt: sessions.lastSeenAt,
+        isAdmin: users.isAdmin,
+      })
       .from(sessions)
+      .innerJoin(users, eq(users.id, sessions.userId))
       .where(eq(sessions.idHash, idHash));
     if (!session) {
       return null;
