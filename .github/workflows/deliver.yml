@@ -22,7 +22,7 @@ jobs:
     needs: dev
     concurrency:
       group: deliver-prod
-      cancel-in-progress: true
+      cancel-in-progress: false
     uses: ./.github/workflows/deploy-stage.yml
     with:
       stage: prod
