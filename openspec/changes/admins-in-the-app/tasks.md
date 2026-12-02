@@ -9,4 +9,4 @@ Frontend Decisions 59–70 (`../frontend-poker-timer/docs/handoff-backend-integr
 
 ## 2. Granting and removing Admin
 
-- [ ] 2.1 Add `POST /api/admin/users/:id/grant-admin` and `/revoke-admin`, refusing revoke on oneself with `400 cannot_remove_own_admin` and an unknown id with `404 member_not_found`; add `isAdmin` to `MemberSummary`; release the next minor contracts version after `1.2.0` and deploy to `dev`; verify integration tests for granting, revoking, revoking oneself, a non-Admin calling either (403), deactivation leaving the flag unchanged, and the member list's `isAdmin`
+- [x] 2.1 Add `POST /api/admin/users/:id/grant-admin` and `/revoke-admin`, refusing revoke on oneself with `400 cannot_remove_own_admin` and an unknown id with `404 member_not_found`; add `isAdmin` and a nullable `username` (frontend Decision 84) to `MemberSummary`; release the next minor contracts version after `1.2.0` and deploy to `dev`; verify integration tests for granting, revoking, revoking oneself, a non-Admin calling either (403), deactivation leaving the flag unchanged, and the member list's `isAdmin` and `username`

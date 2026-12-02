@@ -3,7 +3,7 @@ import {
   Leaderboard,
   MemberSummary,
 } from "@pstephenwille/poker-timer-contracts";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { beforeEach, describe, expect, test } from "vitest";
 import { sessions, users } from "../db/schema.ts";
 import {
@@ -29,7 +29,7 @@ beforeEach(async () => {
 });
 
 function adminAction(
-  action: "deactivate" | "reactivate",
+  action: "deactivate" | "reactivate" | "grant-admin" | "revoke-admin",
   userId: string,
   as: SignedIn = admin,
 ) {
@@ -163,7 +163,148 @@ describe("POST /api/admin/users/{id}/reactivate", () => {
   });
 });
 
+describe("POST /api/admin/users/{id}/grant-admin", () => {
+  test("makes the member an Admin, applying to their next request", async () => {
+    const third = await signInTestUser(database, "cal");
+
+    const response = await adminAction("grant-admin", member.user.id);
+
+    expect(response.status).toBe(200);
+    expect(MemberSummary.parse(await response.json())).toMatchObject({
+      id: member.user.id,
+      isAdmin: true,
+    });
+    const actingAsNewAdmin = await adminAction(
+      "deactivate",
+      third.user.id,
+      member,
+    );
+    expect(actingAsNewAdmin.status).toBe(200);
+  });
+
+  test("granting an Admin leaves them an Admin", async () => {
+    await adminAction("grant-admin", member.user.id);
+
+    const response = await adminAction("grant-admin", member.user.id);
+
+    expect(response.status).toBe(200);
+    expect(MemberSummary.parse(await response.json()).isAdmin).toBe(true);
+  });
+
+  test("a member who is not an admin is refused", async () => {
+    const response = await adminAction("grant-admin", member.user.id, member);
+
+    expect(response.status).toBe(403);
+    expect(ErrorEnvelope.parse(await response.json()).error.code).toBe(
+      "admin_only",
+    );
+  });
+
+  test("answers 404 for an unknown member", async () => {
+    const response = await adminAction("grant-admin", UNKNOWN_ID);
+
+    expect(response.status).toBe(404);
+    expect(ErrorEnvelope.parse(await response.json()).error.code).toBe(
+      "member_not_found",
+    );
+  });
+});
+
+describe("POST /api/admin/users/{id}/revoke-admin", () => {
+  test("removes Admin from another Admin, applying to their next request", async () => {
+    const third = await signInTestUser(database, "cal");
+    await adminAction("grant-admin", member.user.id);
+
+    const response = await adminAction("revoke-admin", member.user.id);
+
+    expect(response.status).toBe(200);
+    expect(MemberSummary.parse(await response.json())).toMatchObject({
+      id: member.user.id,
+      isAdmin: false,
+    });
+    const actingAsFormerAdmin = await adminAction(
+      "deactivate",
+      third.user.id,
+      member,
+    );
+    expect(actingAsFormerAdmin.status).toBe(403);
+  });
+
+  test("two Admins removing each other at once leave one of them an Admin", async () => {
+    const attempts = 20;
+    for (let attempt = 0; attempt < attempts; attempt++) {
+      await database
+        .update(users)
+        .set({ isAdmin: true })
+        .where(inArray(users.id, [admin.user.id, member.user.id]));
+
+      await Promise.all([
+        adminAction("revoke-admin", member.user.id, admin),
+        adminAction("revoke-admin", admin.user.id, member),
+      ]);
+
+      const remainingAdmins = await database
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.isAdmin, true));
+      expect(remainingAdmins).toHaveLength(1);
+    }
+  });
+
+  test("revoking a member who is not an Admin leaves them so", async () => {
+    const response = await adminAction("revoke-admin", member.user.id);
+
+    expect(response.status).toBe(200);
+    expect(MemberSummary.parse(await response.json()).isAdmin).toBe(false);
+  });
+
+  test("an Admin cannot remove their own Admin, and remains an Admin", async () => {
+    const response = await adminAction("revoke-admin", admin.user.id);
+
+    expect(response.status).toBe(400);
+    expect(ErrorEnvelope.parse(await response.json()).error.code).toBe(
+      "cannot_remove_own_admin",
+    );
+    const stillAdmin = await adminAction("grant-admin", member.user.id);
+    expect(stillAdmin.status).toBe(200);
+  });
+
+  test("a member who is not an admin is refused", async () => {
+    const response = await adminAction("revoke-admin", admin.user.id, member);
+
+    expect(response.status).toBe(403);
+    expect(ErrorEnvelope.parse(await response.json()).error.code).toBe(
+      "admin_only",
+    );
+  });
+
+  test("answers 404 for an unknown member", async () => {
+    const response = await adminAction("revoke-admin", UNKNOWN_ID);
+
+    expect(response.status).toBe(404);
+    expect(ErrorEnvelope.parse(await response.json()).error.code).toBe(
+      "member_not_found",
+    );
+  });
+});
+
 describe("the Admin flag", () => {
+  test("deactivating and reactivating an Admin leaves them an Admin throughout", async () => {
+    await adminAction("grant-admin", member.user.id);
+
+    const deactivated = await adminAction("deactivate", member.user.id);
+    expect(MemberSummary.parse(await deactivated.json())).toMatchObject({
+      active: false,
+      isAdmin: true,
+    });
+
+    const reactivated = await adminAction("reactivate", member.user.id);
+    expect(MemberSummary.parse(await reactivated.json())).toMatchObject({
+      active: true,
+      isAdmin: true,
+    });
+  });
+
   async function setAdminFlag(userId: string, isAdmin: boolean) {
     await database.update(users).set({ isAdmin }).where(eq(users.id, userId));
   }

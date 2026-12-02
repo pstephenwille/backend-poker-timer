@@ -4,8 +4,10 @@ import { HandBreakdown, WinRate } from "./tournament.ts";
 export const MemberSummary = z.strictObject({
   id: z.uuid(),
   displayName: z.string(),
+  username: z.string().nullable(),
   avatarUrl: z.url().nullable(),
   active: z.boolean(),
+  isAdmin: z.boolean(),
 });
 export type MemberSummary = z.infer<typeof MemberSummary>;
 
