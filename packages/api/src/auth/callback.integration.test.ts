@@ -122,6 +122,7 @@ describe("completing sign-in", () => {
         username: null,
         displayName: FIXED_CLAIMS.name,
         avatarUrl: FIXED_CLAIMS.picture,
+        avatarStatus: "google",
       },
     });
   });

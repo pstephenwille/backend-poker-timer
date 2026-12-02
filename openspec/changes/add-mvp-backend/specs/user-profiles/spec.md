@@ -62,6 +62,21 @@ The system SHALL show a user's uploaded avatar if they have one, otherwise their
 - **WHEN** a user removes their uploaded avatar
 - **THEN** their profile shows their Google avatar again
 
+### Requirement: Avatar status
+The system SHALL tell a user, in their own profile's `avatarStatus`, which avatar they have: `google` when they have not uploaded one, `processing` while their confirmed upload is being processed, and `uploaded` once it is processed. While an upload is processing, the profile SHALL show the Google avatar.
+
+#### Scenario: No uploaded avatar
+- **WHEN** a user who has not uploaded an avatar, or has removed it, reads their own profile
+- **THEN** `avatarStatus` is `google` and the avatar is their Google one
+
+#### Scenario: Upload being processed
+- **WHEN** a user reads their own profile after confirming an avatar upload that is not yet processed, including one that replaces a processed avatar
+- **THEN** `avatarStatus` is `processing` and the avatar is their Google one
+
+#### Scenario: Upload processed
+- **WHEN** a user reads their own profile after their confirmed upload is processed
+- **THEN** `avatarStatus` is `uploaded` and the avatar is the uploaded one
+
 ### Requirement: Member list
 The system SHALL let any member list all group members, including deactivated ones, with their display name, avatar and active status, so participants can be selected.
 

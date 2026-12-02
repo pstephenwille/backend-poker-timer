@@ -78,6 +78,7 @@ export const me: Me = {
   username: "Ann.AllIn",
   displayName: "Ann.AllIn",
   avatarUrl: ANN_AVATAR,
+  avatarStatus: "google",
 };
 
 export const logout: Logout = {

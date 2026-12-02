@@ -112,6 +112,10 @@ Work proceeds as a walking skeleton followed by vertical slices (see design.md, 
 
 - [x] 19.1 Report a missing or unreadable sign-in cookie on `GET /api/auth/callback` as `signinError=failed` with its `ref`, keeping `expired` for a cookie older than 10 minutes, so finishing sign-in on another origin (such as localhost against `dev`) no longer says it took too long; verify integration tests for a callback without the cookie, with a tampered cookie, a replayed callback and an expired cookie
 
+## 20. Avatar status (contracts 1.2.0)
+
+- [x] 20.1 Add `avatarStatus` (`google`, `processing` or `uploaded`) to `Me` and its fixture, so a client can tell an uploaded avatar from the Google one and see that processing is under way (frontend Decision 43); release contracts `1.2.0`; verify integration tests for each status on `GET /api/me`, the confirm response while processing, a replacement being processed, and removing the avatar
+
 ## Workflow follow-up
 
 - Archive the change once implementation is reviewed and deployed to `prod`.

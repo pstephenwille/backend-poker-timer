@@ -39,6 +39,7 @@ describe("GET /api/me", () => {
       username: null,
       displayName: "ann",
       avatarUrl: null,
+      avatarStatus: "google",
     });
   });
 
