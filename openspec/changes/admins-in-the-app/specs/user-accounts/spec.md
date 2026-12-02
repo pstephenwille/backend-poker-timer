@@ -18,14 +18,19 @@ The system SHALL treat a user as an admin only when the app's own record of that
 ## ADDED Requirements
 
 ### Requirement: The first admin
-The system SHALL make the earliest-registered member of the group its admin when admin moves into the app, and SHALL make the first member provisioned into a group with no members its admin.
+The system SHALL make the earliest-registered active member of the group its admin when admin moves into the app, and SHALL make the first member provisioned into a group with no members its admin.
 
-#### Scenario: Existing stage
+#### Scenario: Existing group
 - **GIVEN** a group whose members registered before this change
 - **WHEN** the change is applied
-- **THEN** the member who registered first is an admin and no other member is
+- **THEN** the active member who registered first is an admin and no other member is
 
-#### Scenario: Empty stage
+#### Scenario: Earliest member deactivated
+- **GIVEN** a group whose earliest-registered member is deactivated
+- **WHEN** the change is applied
+- **THEN** the earliest-registered active member is an admin and no other member is
+
+#### Scenario: Empty group
 - **WHEN** the first member signs in to a group with no members
 - **THEN** they are an admin, and the next member to sign in is not
 

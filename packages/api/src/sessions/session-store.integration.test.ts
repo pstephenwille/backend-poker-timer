@@ -29,10 +29,10 @@ async function storedSession(sessionId: string) {
 }
 
 describe("creating a session", () => {
-  test("returns a 256-bit random identifier that resolves to the user", async () => {
-    const user = await insertTestUser(database, "ann");
+  test("returns a 256-bit random identifier that resolves to the user and their Admin flag", async () => {
+    const user = await insertTestUser(database, "ann", { isAdmin: true });
 
-    const sessionId = await store.create(user.id, true);
+    const sessionId = await store.create(user.id);
 
     expect(Buffer.from(sessionId, "base64url").length * 8).toBe(
       SESSION_ID_BITS,
@@ -46,7 +46,7 @@ describe("creating a session", () => {
   test("stores only the SHA-256 hash of the identifier", async () => {
     const user = await insertTestUser(database, "ann");
 
-    const sessionId = await store.create(user.id, false);
+    const sessionId = await store.create(user.id);
     const [row] = await database.select().from(sessions);
 
     expect(row?.idHash.toString("base64url")).not.toBe(sessionId);
@@ -56,8 +56,8 @@ describe("creating a session", () => {
   test("issues a different identifier every time", async () => {
     const user = await insertTestUser(database, "ann");
 
-    const first = await store.create(user.id, false);
-    const second = await store.create(user.id, false);
+    const first = await store.create(user.id);
+    const second = await store.create(user.id);
 
     expect(first).not.toBe(second);
   });
@@ -70,7 +70,7 @@ describe("looking up a session", () => {
 
   test("stays active after 29 days without use", async () => {
     const user = await insertTestUser(database, "ann");
-    const sessionId = await store.create(user.id, false);
+    const sessionId = await store.create(user.id);
 
     clock.advance(29 * DAY_MS);
 
@@ -79,7 +79,7 @@ describe("looking up a session", () => {
 
   test("expires and is deleted after more than 30 days without use", async () => {
     const user = await insertTestUser(database, "ann");
-    const sessionId = await store.create(user.id, false);
+    const sessionId = await store.create(user.id);
 
     clock.advance(30 * DAY_MS + MINUTE_MS);
 
@@ -89,7 +89,7 @@ describe("looking up a session", () => {
 
   test("expires 90 days after sign-in even when used daily", async () => {
     const user = await insertTestUser(database, "ann");
-    const sessionId = await store.create(user.id, false);
+    const sessionId = await store.create(user.id);
 
     for (let day = 1; day <= 90; day++) {
       clock.advance(DAY_MS);
@@ -103,7 +103,7 @@ describe("looking up a session", () => {
 
   test("records use at most once per hour", async () => {
     const user = await insertTestUser(database, "ann");
-    const sessionId = await store.create(user.id, false);
+    const sessionId = await store.create(user.id);
     const createdAt = clock.now();
 
     clock.advance(59 * MINUTE_MS);
@@ -119,8 +119,8 @@ describe("looking up a session", () => {
 describe("deleting sessions", () => {
   test("deleting one session leaves the user's other sessions active", async () => {
     const user = await insertTestUser(database, "ann");
-    const laptop = await store.create(user.id, false);
-    const phone = await store.create(user.id, false);
+    const laptop = await store.create(user.id);
+    const phone = await store.create(user.id);
 
     await store.remove(laptop);
 
@@ -131,9 +131,9 @@ describe("deleting sessions", () => {
   test("deleting all of a user's sessions leaves other users signed in", async () => {
     const ann = await insertTestUser(database, "ann");
     const bob = await insertTestUser(database, "bob");
-    const annLaptop = await store.create(ann.id, false);
-    const annPhone = await store.create(ann.id, false);
-    const bobLaptop = await store.create(bob.id, false);
+    const annLaptop = await store.create(ann.id);
+    const annPhone = await store.create(ann.id);
+    const bobLaptop = await store.create(bob.id);
 
     await store.removeAllForUser(ann.id);
 
@@ -145,9 +145,9 @@ describe("deleting sessions", () => {
   test("cleanup removes every user's expired sessions and keeps active ones", async () => {
     const ann = await insertTestUser(database, "ann");
     const bob = await insertTestUser(database, "bob");
-    const bobIdle = await store.create(bob.id, false);
+    const bobIdle = await store.create(bob.id);
     clock.advance(31 * DAY_MS);
-    const annActive = await store.create(ann.id, false);
+    const annActive = await store.create(ann.id);
 
     await store.removeExpired();
 

@@ -7,7 +7,7 @@ Admins are named today by membership of the Cognito `admin` group, read once at 
 ## What Changes
 
 - Admin becomes a flag on the Member in the app's database, checked on every request, so granting or removing it takes effect at once (Decision 60).
-- On each stage, the earliest-registered Member becomes the first Admin; on a stage with no Members, the first to Register does (Decision 62).
+- In each group, the earliest-registered active Member becomes the first Admin; in a group with no Members, the first to Register does (Decisions 62 and 87).
 - Admins can make any Member an Admin, and remove Admin from any other Admin but never from themselves (Decisions 59 and 63).
 - Deactivating a Member leaves their Admin flag unchanged (Decision 64).
 - `MemberSummary` gains `isAdmin`, in the next minor contracts release after `1.2.0`.
@@ -22,7 +22,7 @@ Admins are named today by membership of the Cognito `admin` group, read once at 
 
 ## Impact
 
-- A database migration adds the flag to `users`, seeds the earliest Member as Admin, and drops `sessions.is_admin`.
+- A database migration adds the flag to `users`, seeds the earliest active Member as Admin, and stops reading `sessions.is_admin`, which a later migration drops.
 - Two new routes under `/api/admin/users/:id`.
 - `sst.config.ts` loses the `AdminGroup` resource and the `adminGroup` link, and the sign-in callback stops reading Cognito groups.
 - A minor contracts release; the frontend moves to it for the admin UI's Admin badge and buttons.

@@ -13,6 +13,12 @@ import type { IdentityClaims } from "./identity-provider.ts";
 
 const MINUTE_MS = 60 * 1000;
 const SESSION_LIFETIME_SECONDS = 90 * 24 * 60 * 60;
+const BOB_CLAIMS: IdentityClaims = {
+  ...FIXED_CLAIMS,
+  subject: "fake-sub-bob",
+  email: "bob@example.com",
+  name: "Bob Example",
+};
 
 const database = useTestDatabase();
 let clock: TestClock;
@@ -118,7 +124,7 @@ describe("completing sign-in", () => {
       body: {
         id: user?.id,
         email: FIXED_CLAIMS.email,
-        isAdmin: false,
+        isAdmin: true,
         username: null,
         displayName: FIXED_CLAIMS.name,
         avatarUrl: FIXED_CLAIMS.picture,
@@ -191,18 +197,31 @@ describe("completing sign-in", () => {
     expect(await sessionCount()).toBe(2);
   });
 
-  test("grants admin when the provider asserts the admin group", async () => {
-    const response = await signInWith({ ...FIXED_CLAIMS, groups: ["admin"] });
+  test("the first sign-in to a group with no Members makes an Admin", async () => {
+    const response = await signInWith();
+
+    expect((await readMe(response)).body?.isAdmin).toBe(true);
+  });
+
+  test("a second Member's first sign-in does not make an Admin", async () => {
+    await signInWith();
+
+    const response = await signInWith(BOB_CLAIMS);
+
+    expect((await readMe(response)).body?.isAdmin).toBe(false);
+  });
+
+  test("signing in again keeps the first Member an Admin", async () => {
+    await signInWith();
+    await signInWith(BOB_CLAIMS);
+
+    const response = await signInWith();
 
     expect((await readMe(response)).body?.isAdmin).toBe(true);
   });
 
   test("deletes every user's expired sessions on sign-in", async () => {
-    await signInWith({
-      ...FIXED_CLAIMS,
-      subject: "bob",
-      email: "bob@example.com",
-    });
+    await signInWith(BOB_CLAIMS);
     clock.advance(31 * 24 * 60 * MINUTE_MS);
 
     await signInWith();

@@ -26,7 +26,6 @@ export const handler = handle(
     auth: {
       identityProvider,
       signinCookieKey: Resource.SigninCookieKey.value,
-      adminGroup: Resource.Auth.adminGroup,
     },
     storage: createS3MediaStorage(Resource.Media.name, systemClock),
   }),

@@ -3,7 +3,6 @@
 const AWS_REGION = "us-east-1";
 const LAMBDA_RUNTIME = "nodejs24.x";
 const GOOGLE_PROVIDER_NAME = "Google";
-const ADMIN_GROUP_NAME = "admin";
 const OIDC_SCOPES = ["openid", "email", "profile"];
 /** Abandoned originals may still carry GPS data, so they never outlive a day. */
 const UPLOAD_RETENTION = "1 day";
@@ -87,10 +86,6 @@ export default $config({
         picture: "picture",
       },
     });
-    new aws.cognito.UserGroup("AdminGroup", {
-      userPoolId: userPool.id,
-      name: ADMIN_GROUP_NAME,
-    });
     const accountId = aws.getCallerIdentityOutput().accountId;
     const hostedDomain = new aws.cognito.UserPoolDomain("HostedDomain", {
       userPoolId: userPool.id,
@@ -116,7 +111,6 @@ export default $config({
         hostedDomainUrl: $interpolate`https://${hostedDomain.domain}.auth.${AWS_REGION}.amazoncognito.com`,
         clientId: appClient.id,
         clientSecret: appClient.clientSecret,
-        adminGroup: ADMIN_GROUP_NAME,
         callbackUrl,
         signOutReturnUrl: signOutUrl,
         appOrigin,

@@ -11,7 +11,6 @@ import { insertTestUser } from "./test-users.ts";
 
 export const TEST_APP_ORIGIN = "https://poker-timer.test";
 export const TEST_SIGNIN_COOKIE_KEY = Buffer.alloc(32, 1).toString("base64");
-export const TEST_ADMIN_GROUP = "admin";
 
 interface TestAppOptions {
   identityProvider?: IdentityProvider;
@@ -34,7 +33,6 @@ export function createTestApp(
     auth: {
       identityProvider,
       signinCookieKey: TEST_SIGNIN_COOKIE_KEY,
-      adminGroup: TEST_ADMIN_GROUP,
     },
     storage,
   });
@@ -53,10 +51,9 @@ export async function signInTestUser(
   name: string,
   { isAdmin = false }: SignInOptions = {},
 ) {
-  const user = await insertTestUser(database, name);
+  const user = await insertTestUser(database, name, { isAdmin });
   const sessionId = await createSessionStore(database, systemClock).create(
     user.id,
-    isAdmin,
   );
   const headers = {
     cookie: `${SESSION_COOKIE}=${sessionId}`,

@@ -11,7 +11,6 @@ declare module "sst" {
       "url": string
     }
     "Auth": {
-      "adminGroup": string
       "appOrigin": string
       "callbackUrl": string
       "clientId": string
