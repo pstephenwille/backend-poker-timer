@@ -30,7 +30,7 @@ export async function provisionUser(
       .select({ id: groups.id })
       .from(groups)
       .where(eq(groups.id, HOME_GROUP_ID))
-      .for("update");
+      .for("no key update");
     const [upserted] = await transaction
       .insert(users)
       .values({

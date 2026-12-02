@@ -68,6 +68,11 @@ export const sessions = pgTable("sessions", {
   userId: uuid("user_id")
     .notNull()
     .references(() => users.id),
+  /**
+   * No longer read: Admin lives on `users`. Kept, defaulted, until no stage runs
+   * code that still selects it, because migrations run before new code deploys.
+   */
+  isAdmin: boolean("is_admin").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
   lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull(),
 });

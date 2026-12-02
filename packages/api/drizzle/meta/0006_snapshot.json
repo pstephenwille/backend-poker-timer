@@ -1,5 +1,5 @@
 {
-  "id": "aa41175f-3338-4822-9eb5-5de78574d49e",
+  "id": "3b580587-fed5-4c98-aed7-5558efea0709",
   "prevId": "d5479af6-65a3-4770-ab1e-3827feb60587",
   "version": "7",
   "dialect": "postgresql",
@@ -119,6 +119,13 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
+        },
+        "is_admin": {
+          "name": "is_admin",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "created_at": {
           "name": "created_at",

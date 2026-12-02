@@ -29,7 +29,7 @@ function scratchDatabaseUrl(): string {
   return url.toString();
 }
 
-/** Copies the migrations folder with its journal cut short of the admin migration, to build the database a stage had before it. */
+/** Drizzle applies every journal entry, so cutting the journal is the only way to build the database a stage had before the admin migration. */
 async function copyMigrationsBeforeAdmin(): Promise<string> {
   const folder = await mkdtemp(join(tmpdir(), "migrations-before-admin-"));
   await cp(MIGRATIONS_FOLDER, folder, { recursive: true });
@@ -61,11 +61,32 @@ async function adminFlags() {
   return result.rows;
 }
 
-async function sessionColumns() {
-  const result = await scratchDatabase.execute<{ column_name: string }>(
-    sql`select column_name from information_schema.columns where table_name = 'sessions'`,
+async function storeSessionLikeTheCodeBeforeAdmin(userId: string) {
+  await scratchDatabase.execute(sql`
+    insert into sessions (id_hash, user_id, is_admin, created_at, last_seen_at)
+    values ('\\x01', ${userId}, true, now(), now())
+  `);
+  return scratchDatabase.execute<{ is_admin: boolean }>(
+    sql`select is_admin from sessions where user_id = ${userId}`,
   );
-  return result.rows.map((row) => row.column_name);
+}
+
+async function storeSessionLikeTheCodeAfterAdmin(userId: string) {
+  await scratchDatabase.execute(sql`
+    insert into sessions (id_hash, user_id, created_at, last_seen_at)
+    values ('\\x02', ${userId}, now(), now())
+  `);
+}
+
+async function onlyMemberId() {
+  const result = await scratchDatabase.execute<{ id: string }>(
+    sql`select id from users`,
+  );
+  const [member] = result.rows;
+  if (!member) {
+    throw new Error("Expected one registered Member");
+  }
+  return member.id;
 }
 
 beforeEach(async () => {
@@ -110,8 +131,15 @@ test("the migration succeeds on a stage with no Members", async () => {
   expect(await adminFlags()).toEqual([]);
 });
 
-test("the migration drops the session's copy of the Admin flag", async () => {
+test("sessions keep working for the code deployed before and after the migration", async () => {
+  await registerMemberBeforeAdmin("ann", "2026-03-01T00:00:00Z");
   await runMigrations(scratchDatabase);
+  const memberId = await onlyMemberId();
 
-  expect(await sessionColumns()).not.toContain("is_admin");
+  const before = await storeSessionLikeTheCodeBeforeAdmin(memberId);
+
+  expect(before.rows).toEqual([{ is_admin: true }]);
+  await expect(
+    storeSessionLikeTheCodeAfterAdmin(memberId),
+  ).resolves.toBeUndefined();
 });
