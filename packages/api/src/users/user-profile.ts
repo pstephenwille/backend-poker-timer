@@ -1,3 +1,4 @@
+import type { MemberSummary } from "@pstephenwille/poker-timer-contracts";
 import { users } from "../db/schema.ts";
 import { resolveDisplayName } from "./display-name.ts";
 
@@ -39,6 +40,26 @@ export function toPublicProfile(
     displayName: resolveDisplayName(row),
     avatarUrl,
     active: row.deactivatedAt === null,
+  };
+}
+
+export const memberSummaryColumns = {
+  ...profileColumns,
+  isAdmin: users.isAdmin,
+};
+
+export interface MemberSummaryRow extends ProfileRow {
+  isAdmin: boolean;
+}
+
+export function toMemberSummary(
+  row: MemberSummaryRow,
+  avatarUrl: string | null,
+): MemberSummary {
+  return {
+    ...toPublicProfile(row, avatarUrl),
+    username: row.username,
+    isAdmin: row.isAdmin,
   };
 }
 

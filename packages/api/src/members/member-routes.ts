@@ -16,7 +16,8 @@ import { loadMemberParticipations } from "../stats/participation-store.ts";
 import type { AvatarUrls } from "../users/avatar-urls.ts";
 import {
   byDisplayName,
-  profileColumns,
+  memberSummaryColumns,
+  toMemberSummary,
   toPublicProfile,
 } from "../users/user-profile.ts";
 
@@ -26,12 +27,12 @@ export function memberRoutes(database: Database, avatarUrls: AvatarUrls) {
   return new Hono<SessionEnv>()
     .get("/", async (c) => {
       const rows = await database
-        .select(profileColumns)
+        .select(memberSummaryColumns)
         .from(users)
         .where(eq(users.groupId, HOME_GROUP_ID));
       const avatars = await avatarUrls.forRows(rows);
       const members: Members = rows
-        .map((row) => toPublicProfile(row, avatars.get(row.id) ?? null))
+        .map((row) => toMemberSummary(row, avatars.get(row.id) ?? null))
         .sort(byDisplayName);
       return c.json(members);
     })

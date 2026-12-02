@@ -10,7 +10,10 @@ import { validate } from "../http/validate.ts";
 import type { SessionEnv } from "../sessions/require-session.ts";
 import type { SessionStore } from "../sessions/session-store.ts";
 import type { AvatarUrls } from "../users/avatar-urls.ts";
-import { profileColumns, toPublicProfile } from "../users/user-profile.ts";
+import {
+  memberSummaryColumns,
+  toMemberSummary,
+} from "../users/user-profile.ts";
 
 const UserIdParam = z.object({ id: z.uuid() });
 
@@ -18,6 +21,11 @@ export interface AdminRouteDependencies {
   database: Database;
   sessionStore: SessionStore;
   avatarUrls: AvatarUrls;
+}
+
+interface MemberChanges {
+  deactivatedAt?: SQL | null;
+  isAdmin?: boolean;
 }
 
 const requireAdmin: MiddlewareHandler<SessionEnv> = async (c, next) => {
@@ -32,15 +40,15 @@ export function adminRoutes({
   sessionStore,
   avatarUrls,
 }: AdminRouteDependencies) {
-  async function setDeactivatedAt(
+  async function updateMember(
     userId: string,
-    deactivatedAt: SQL | null,
+    changes: MemberChanges,
   ): Promise<MemberSummary> {
     const [row] = await database
       .update(users)
-      .set({ deactivatedAt })
+      .set(changes)
       .where(and(eq(users.id, userId), eq(users.groupId, HOME_GROUP_ID)))
-      .returning(profileColumns);
+      .returning(memberSummaryColumns);
     if (!row) {
       throw new ApiError(
         404,
@@ -48,7 +56,7 @@ export function adminRoutes({
         `No member with id ${userId}`,
       );
     }
-    return toPublicProfile(row, await avatarUrls.forRow(row));
+    return toMemberSummary(row, await avatarUrls.forRow(row));
   }
 
   return new Hono<SessionEnv>()
@@ -65,10 +73,9 @@ export function adminRoutes({
             "An admin cannot deactivate their own account",
           );
         }
-        const member = await setDeactivatedAt(
-          id,
-          sql`coalesce(${users.deactivatedAt}, now())`,
-        );
+        const member = await updateMember(id, {
+          deactivatedAt: sql`coalesce(${users.deactivatedAt}, now())`,
+        });
         await sessionStore.removeAllForUser(id);
         return c.json(member);
       },
@@ -78,7 +85,30 @@ export function adminRoutes({
       validate("param", UserIdParam),
       async (c) => {
         const { id } = c.req.valid("param");
-        return c.json(await setDeactivatedAt(id, null));
+        return c.json(await updateMember(id, { deactivatedAt: null }));
+      },
+    )
+    .post(
+      "/users/:id/grant-admin",
+      validate("param", UserIdParam),
+      async (c) => {
+        const { id } = c.req.valid("param");
+        return c.json(await updateMember(id, { isAdmin: true }));
+      },
+    )
+    .post(
+      "/users/:id/revoke-admin",
+      validate("param", UserIdParam),
+      async (c) => {
+        const { id } = c.req.valid("param");
+        if (id === c.get("session").userId) {
+          throw new ApiError(
+            400,
+            "cannot_remove_own_admin",
+            "An admin cannot remove their own admin role",
+          );
+        }
+        return c.json(await updateMember(id, { isAdmin: false }));
       },
     );
 }

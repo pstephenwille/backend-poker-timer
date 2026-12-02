@@ -10,7 +10,7 @@ Admins are named today by membership of the Cognito `admin` group, read once at 
 - In each group, the earliest-registered active Member becomes the first Admin; in a group with no Members, the first to Register does (Decisions 62 and 87).
 - Admins can make any Member an Admin, and remove Admin from any other Admin but never from themselves (Decisions 59 and 63).
 - Deactivating a Member leaves their Admin flag unchanged (Decision 64).
-- `MemberSummary` gains `isAdmin`, in the next minor contracts release after `1.2.0`.
+- `MemberSummary` gains `isAdmin` and a nullable `username` (frontend Decision 84), in the next minor contracts release after `1.2.0`.
 - The Cognito `admin` group and the session's copy of the admin flag are removed.
 
 ## Capabilities

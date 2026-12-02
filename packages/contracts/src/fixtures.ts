@@ -11,9 +11,30 @@ const ANN_AVATAR = "https://lh3.googleusercontent.com/a/ann-example";
 const BOB_AVATAR = "https://lh3.googleusercontent.com/a/bob-example";
 
 export const members: Members = [
-  { id: ANN_ID, displayName: "Ann.AllIn", avatarUrl: ANN_AVATAR, active: true },
-  { id: BOB_ID, displayName: "Bob Jones", avatarUrl: BOB_AVATAR, active: true },
-  { id: CAL_ID, displayName: "cal", avatarUrl: null, active: false },
+  {
+    id: ANN_ID,
+    displayName: "Ann.AllIn",
+    username: "Ann.AllIn",
+    avatarUrl: ANN_AVATAR,
+    active: true,
+    isAdmin: false,
+  },
+  {
+    id: BOB_ID,
+    displayName: "Bob Jones",
+    username: null,
+    avatarUrl: BOB_AVATAR,
+    active: true,
+    isAdmin: true,
+  },
+  {
+    id: CAL_ID,
+    displayName: "cal",
+    username: null,
+    avatarUrl: null,
+    active: false,
+    isAdmin: false,
+  },
 ];
 
 export const memberProfile: MemberProfile = {

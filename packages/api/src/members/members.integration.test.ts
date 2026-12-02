@@ -28,14 +28,64 @@ describe("GET /api/members", () => {
 
     expect(response.status).toBe(200);
     expect(Members.parse(await response.json())).toEqual([
-      { id: ann.id, displayName: "ann", avatarUrl: null, active: true },
+      {
+        id: ann.id,
+        displayName: "ann",
+        username: null,
+        avatarUrl: null,
+        active: true,
+        isAdmin: false,
+      },
       {
         id: bob.id,
         displayName: "Bob Jones",
+        username: null,
         avatarUrl: "https://lh3.googleusercontent.com/a/bob",
         active: true,
+        isAdmin: false,
       },
-      { id: cal.id, displayName: "cal", avatarUrl: null, active: false },
+      {
+        id: cal.id,
+        displayName: "cal",
+        username: null,
+        avatarUrl: null,
+        active: false,
+        isAdmin: false,
+      },
+    ]);
+  });
+
+  test("shows which members are Admins", async () => {
+    const { user: ann, headers } = await signInTestUser(database, "ann", {
+      isAdmin: true,
+    });
+    const bob = await insertTestUser(database, "bob");
+
+    const response = await app.request("/api/members", { headers });
+
+    const adminFlags = Members.parse(await response.json()).map(
+      ({ id, isAdmin }) => ({ id, isAdmin }),
+    );
+    expect(adminFlags).toEqual([
+      { id: ann.id, isAdmin: true },
+      { id: bob.id, isAdmin: false },
+    ]);
+  });
+
+  test("shows each member's username, or null when they have none", async () => {
+    const { user: ann, headers } = await signInTestUser(database, "ann");
+    const bob = await insertTestUser(database, "bob", {
+      username: "Bob.Bluff",
+    });
+
+    const response = await app.request("/api/members", { headers });
+
+    const usernames = Members.parse(await response.json()).map(
+      ({ id, username }) => ({ id, username }),
+    );
+    expect(usernames).toEqual([
+      { id: ann.id, username: null },
+      { id: bob.id, username: "Bob.Bluff" },
     ]);
   });
 
