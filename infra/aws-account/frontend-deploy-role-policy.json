@@ -1,0 +1,32 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ListFrontendBuckets",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": [
+        "arn:aws:s3:::poker-timer-dev-frontendbucket-htazhobe",
+        "arn:aws:s3:::poker-timer-prod-frontendbucket-dtssrvvo"
+      ]
+    },
+    {
+      "Sid": "FrontendObjects",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
+      "Resource": [
+        "arn:aws:s3:::poker-timer-dev-frontendbucket-htazhobe/*",
+        "arn:aws:s3:::poker-timer-prod-frontendbucket-dtssrvvo/*"
+      ]
+    },
+    {
+      "Sid": "FrontendInvalidations",
+      "Effect": "Allow",
+      "Action": ["cloudfront:CreateInvalidation", "cloudfront:GetInvalidation"],
+      "Resource": [
+        "arn:aws:cloudfront::ACCOUNT_ID:distribution/E1J1N6X6GCOF47",
+        "arn:aws:cloudfront::ACCOUNT_ID:distribution/E278RNH4ORXCJQ"
+      ]
+    }
+  ]
+}
