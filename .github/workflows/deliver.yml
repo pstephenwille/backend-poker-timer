@@ -8,12 +8,11 @@ permissions:
   contents: read
   id-token: write
 
-concurrency:
-  group: deliver
-  cancel-in-progress: false
-
 jobs:
   dev:
+    concurrency:
+      group: deliver-dev
+      cancel-in-progress: false
     uses: ./.github/workflows/deploy-stage.yml
     with:
       stage: dev
@@ -21,6 +20,9 @@ jobs:
 
   prod:
     needs: dev
+    concurrency:
+      group: deliver-prod
+      cancel-in-progress: false
     uses: ./.github/workflows/deploy-stage.yml
     with:
       stage: prod

@@ -160,4 +160,7 @@ To consume it from another repository, point the scope at GitHub Packages and au
 
 - **PR gate** (`.github/workflows/pr-gate.yml`): Biome, typecheck, unit and integration tests on every pull request.
 - **Deliver** (`.github/workflows/deliver.yml`): every push to `master` migrates and deploys `dev`, then waits for a reviewer's approval in the `prod` environment and migrates and deploys `prod`. Both stages run the same steps from `.github/workflows/deploy-stage.yml`.
+  - Each stage's job has its own concurrency group, `deliver-dev` and `deliver-prod`, so a `prod` job waiting for approval never holds up a later push's `dev` deploy.
+  - `dev` deploys run one at a time. A push that lands while `dev` is deploying waits, and if a newer push arrives meanwhile, it replaces the waiting one, so `dev` always moves to the latest `master`.
+  - `prod` deploys also run one at a time, and a running `prod` deploy is never cancelled, so a migration is never cut off before its `sst deploy`. A newer run's `prod` job replaces an older one still pending in the group; if an older run's `prod` job is still waiting for approval and holds the group, reject it in the Actions tab, then approve the newest run's. Approve only the `prod` job of the run for the current head of `master`.
 - **Publish contracts** (`.github/workflows/publish-contracts.yml`): on a push to `master` that touches `packages/contracts`, reruns the contracts and fixture tests and publishes the package if its version is not already on the registry. It can also be run by hand from the Actions tab.
