@@ -197,7 +197,7 @@ describe("completing sign-in", () => {
     expect(await sessionCount()).toBe(2);
   });
 
-  test("the first sign-in on a stage with no Members makes an Admin", async () => {
+  test("the first sign-in to a group with no Members makes an Admin", async () => {
     const response = await signInWith();
 
     expect((await readMe(response)).body?.isAdmin).toBe(true);

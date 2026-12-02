@@ -46,10 +46,14 @@ async function copyMigrationsBeforeAdmin(): Promise<string> {
   return folder;
 }
 
-async function registerMemberBeforeAdmin(name: string, registeredAt: string) {
+async function registerMemberBeforeAdmin(
+  name: string,
+  registeredAt: string,
+  deactivatedAt: string | null = null,
+) {
   await scratchDatabase.execute(sql`
-    insert into users (group_id, cognito_sub, email, created_at)
-    values (${HOME_GROUP_ID}, ${`google_${name}`}, ${`${name}@example.com`}, ${registeredAt})
+    insert into users (group_id, cognito_sub, email, created_at, deactivated_at)
+    values (${HOME_GROUP_ID}, ${`google_${name}`}, ${`${name}@example.com`}, ${registeredAt}, ${deactivatedAt})
   `);
 }
 
@@ -111,7 +115,7 @@ afterAll(async () => {
   await sharedDatabase.$client.end();
 });
 
-test("the migration makes the earliest-registered Member the only Admin", async () => {
+test("the migration makes the earliest-registered active Member the only Admin", async () => {
   await registerMemberBeforeAdmin("bob", "2026-03-02T00:00:00Z");
   await registerMemberBeforeAdmin("ann", "2026-03-01T00:00:00Z");
   await registerMemberBeforeAdmin("cal", "2026-03-03T00:00:00Z");
@@ -125,7 +129,25 @@ test("the migration makes the earliest-registered Member the only Admin", async 
   ]);
 });
 
-test("the migration succeeds on a stage with no Members", async () => {
+test("the migration passes over a deactivated earliest Member to the earliest active one", async () => {
+  await registerMemberBeforeAdmin(
+    "ann",
+    "2026-03-01T00:00:00Z",
+    "2026-04-01T00:00:00Z",
+  );
+  await registerMemberBeforeAdmin("cal", "2026-03-03T00:00:00Z");
+  await registerMemberBeforeAdmin("bob", "2026-03-02T00:00:00Z");
+
+  await runMigrations(scratchDatabase);
+
+  expect(await adminFlags()).toEqual([
+    { email: "ann@example.com", is_admin: false },
+    { email: "bob@example.com", is_admin: true },
+    { email: "cal@example.com", is_admin: false },
+  ]);
+});
+
+test("the migration succeeds on a group with no Members", async () => {
   await runMigrations(scratchDatabase);
 
   expect(await adminFlags()).toEqual([]);
