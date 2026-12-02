@@ -44,12 +44,20 @@ export default $config({
     const api = new sst.aws.ApiGatewayV2("Api");
 
     const frontend = new sst.aws.Bucket("Frontend", { access: "cloudfront" });
-    new aws.s3.BucketObjectv2("FrontendPlaceholder", {
-      bucket: frontend.name,
-      key: "index.html",
-      source: $asset("infra/placeholder/index.html"),
-      contentType: "text/html; charset=utf-8",
-    });
+    /**
+     * The frontend's CI now overwrites this object with the real index.html, so removing
+     * this resource must leave the object in the bucket rather than delete the live app.
+     */
+    new aws.s3.BucketObjectv2(
+      "FrontendPlaceholder",
+      {
+        bucket: frontend.name,
+        key: "index.html",
+        source: $asset("infra/placeholder/index.html"),
+        contentType: "text/html; charset=utf-8",
+      },
+      { retainOnDelete: true },
+    );
 
     const router = new sst.aws.Router("Router", {
       ...(settings.domain ? { domain: settings.domain } : {}),
