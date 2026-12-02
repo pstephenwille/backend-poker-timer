@@ -3,7 +3,7 @@ import {
   Leaderboard,
   MemberSummary,
 } from "@pstephenwille/poker-timer-contracts";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { beforeEach, describe, expect, test } from "vitest";
 import { sessions, users } from "../db/schema.ts";
 import {
@@ -228,6 +228,27 @@ describe("POST /api/admin/users/{id}/revoke-admin", () => {
       member,
     );
     expect(actingAsFormerAdmin.status).toBe(403);
+  });
+
+  test("two Admins removing each other at once leave one of them an Admin", async () => {
+    const attempts = 20;
+    for (let attempt = 0; attempt < attempts; attempt++) {
+      await database
+        .update(users)
+        .set({ isAdmin: true })
+        .where(inArray(users.id, [admin.user.id, member.user.id]));
+
+      await Promise.all([
+        adminAction("revoke-admin", member.user.id, admin),
+        adminAction("revoke-admin", admin.user.id, member),
+      ]);
+
+      const remainingAdmins = await database
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.isAdmin, true));
+      expect(remainingAdmins).toHaveLength(1);
+    }
   });
 
   test("revoking a member who is not an Admin leaves them so", async () => {
