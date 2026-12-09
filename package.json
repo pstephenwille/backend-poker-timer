@@ -17,10 +17,11 @@
     "sst": "sst"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.8",
+    "@biomejs/biome": "2.6.10",
     "@types/node": "^24.19.2",
+    "@vitest/coverage-v8": "5.1.2",
     "sst": "4.17.2",
     "typescript": "7.0.2",
-    "vitest": "5.1.1"
+    "vitest": "5.1.2"
   }
 }
