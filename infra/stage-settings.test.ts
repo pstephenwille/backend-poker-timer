@@ -26,12 +26,13 @@ describe("stageSettings", () => {
     });
   });
 
-  test("each stage gets its own host under the root domain", () => {
+  test("shared stages get their own host under the root domain", () => {
     expect(stageSettings("prod", "example.com").domain).toBe("example.com");
     expect(stageSettings("dev", "example.com").domain).toBe("dev.example.com");
-    expect(stageSettings("stephen", "example.com").domain).toBe(
-      "stephen.dev.example.com",
-    );
+  });
+
+  test("a personal stage keeps its CloudFront host, since DNS records are added by hand", () => {
+    expect(stageSettings("stephen", "example.com").domain).toBeUndefined();
   });
 });
 

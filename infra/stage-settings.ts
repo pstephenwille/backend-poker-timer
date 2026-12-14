@@ -45,12 +45,13 @@ function stageDomain(
   if (stage === SHARED_DEVELOPMENT_STAGE) {
     return `${SHARED_DEVELOPMENT_STAGE}.${rootDomain}`;
   }
-  return `${stage}.${SHARED_DEVELOPMENT_STAGE}.${rootDomain}`;
+  return undefined;
 }
 
 /**
- * An undefined domain makes the stage serve on its CloudFront distribution's default host,
- * which lets every stage run before the custom domain is purchased.
+ * An undefined domain makes the stage serve on its CloudFront distribution's default host.
+ * Personal stages always do: the domain's DNS is managed by hand at the registrar, so a host
+ * per personal stage would need a record added for each one.
  */
 export function stageSettings(
   stage: string,
