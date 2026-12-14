@@ -1,6 +1,13 @@
 /// <reference path="./.sst/platform/config.d.ts" />
 
 const AWS_REGION = "us-east-1";
+const ROOT_DOMAIN = "poker.swille.site";
+/**
+ * DNS for the domain stays at the registrar (Namecheap), so SST cannot validate a certificate
+ * itself. This one was requested by hand in us-east-1 and covers the root, dev and wildcard hosts.
+ */
+const DOMAIN_CERTIFICATE_ARN =
+  "arn:aws:acm:us-east-1:512808912517:certificate/9318bd1f-651c-44a2-a4cb-2b332fa83b51";
 const LAMBDA_RUNTIME = "nodejs24.x";
 const GOOGLE_PROVIDER_NAME = "Google";
 const OIDC_SCOPES = ["openid", "email", "profile"];
@@ -30,7 +37,7 @@ export default $config({
     const { spaFallbackUri } = await import("./infra/spa-fallback.ts");
     const { authCallbackUrl, cognitoDomainPrefix, signOutReturnUrl } =
       await import("./infra/auth-settings.ts");
-    const settings = stageSettings($app.stage);
+    const settings = stageSettings($app.stage, ROOT_DOMAIN);
     const localOrigin = localFrontendOrigin(
       $app.stage,
       process.env.LOCAL_FRONTEND_ORIGIN,
@@ -60,7 +67,15 @@ export default $config({
     );
 
     const router = new sst.aws.Router("Router", {
-      ...(settings.domain ? { domain: settings.domain } : {}),
+      ...(settings.domain
+        ? {
+            domain: {
+              name: settings.domain,
+              dns: false,
+              cert: DOMAIN_CERTIFICATE_ARN,
+            },
+          }
+        : {}),
       edge: {
         viewerRequest: {
           injection: `event.request.uri = (${spaFallbackUri.toString()})(event.request.uri);`,

@@ -141,7 +141,11 @@ One Neon project, with one branch per stage: `production` for `prod`, `dev` for 
 
 One Google OAuth client (type _Web application_) serves every stage. Sign-in goes browser → `/api/auth/login` → Cognito → Google → Cognito → `/api/auth/callback`. Each stage's `<cognitoHostedDomain>/oauth2/idpresponse` must be listed under the client's **Authorized redirect URIs**. The app's own callback is registered with Cognito by `sst.config.ts` and needs no Google entry.
 
-`prod` uses `removal: "retain"` and `protect: true`, so `sst remove --stage prod` refuses to run and its data survives a mistaken removal. Until the custom domain exists, it serves on its CloudFront host.
+`prod` uses `removal: "retain"` and `protect: true`, so `sst remove --stage prod` refuses to run and its data survives a mistaken removal. It serves on `poker.swille.site` and `dev` on `dev.poker.swille.site`; personal stages stay on their CloudFront host.
+
+### Custom domain
+
+DNS for `swille.site` is managed by hand at Namecheap, so SST creates no DNS records or certificates. The ACM certificate in `us-east-1` (`DOMAIN_CERTIFICATE_ARN` in `sst.config.ts`) covers `poker.swille.site`, `*.poker.swille.site` and `*.dev.poker.swille.site`; its two validation CNAMEs must stay at Namecheap so it keeps renewing. Each shared stage's host is a Namecheap CNAME to its CloudFront distribution's `*.cloudfront.net` host (`poker` for `prod`, `dev.poker` for `dev`).
 
 ## Contracts package
 
