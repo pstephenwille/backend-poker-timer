@@ -1,0 +1,20 @@
+name: CodeQL reference
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  codeql:
+    permissions:
+      contents: read
+      security-events: write
+    uses: pstephenwille/poker-hardening/.github/workflows/codeql-reference.yml@main
